@@ -1,4 +1,4 @@
-package com.example.cmtbc_nfc
+package com.nekuneko.saldo_andalucia
 
 import io.flutter.embedding.android.FlutterActivity
 

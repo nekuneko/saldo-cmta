@@ -76,7 +76,7 @@ class _TransportCardReaderState extends State<TransportCardReader> {
     var availability = await FlutterNfcKit.nfcAvailability;
     if (availability != NFCAvailability.available) {
       setState(() {
-        _status = "Para comenzar es necesario activar la comunicación NFC en los ajustes de su móvil";
+        _status = "Active la comunicación NFC en los ajustes de su móvil";
         _isReading = false;
       });
       return; // Cortamos el flujo limpiamente
