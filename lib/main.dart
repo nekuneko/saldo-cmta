@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_nfc_kit/flutter_nfc_kit.dart';
+import 'package:flutter/services.dart'; 
 
 // Definición de la paleta de colores para fácil acceso
 const colorJungleGreen =  Color(0xFF007136);
@@ -16,8 +17,14 @@ const List<String> _cardPattern = [
 final int _patternIndex = Random().nextInt(_cardPattern.length); 
 
 
-void main() {
- 
+void main() async {
+  // Habilita solo la orientación vertical
+  WidgetsFlutterBinding.ensureInitialized();
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
+
   runApp(const MyApp());
 }
 
@@ -43,9 +50,9 @@ class TransportCardReader extends StatefulWidget {
 }
 
 class _TransportCardReaderState extends State<TransportCardReader> {
-  String _status = "Listo para escanear";
-  String _cardUID = "-";
-  String _saldoFinal = "-.-- €";
+  String _status = "Pulse para iniciar escaneo";
+  String _cardUID = "No detectado";
+  String _saldoFinal = "";
   bool _isReading = false;
   bool _showUID = false;
 
@@ -65,76 +72,96 @@ class _TransportCardReaderState extends State<TransportCardReader> {
 
   Future<void> _startNfcSession() async {
 
-    // VERIFICAR SI EL NFC ESTÁ DISPONIBLE Y ACTIVADO
+    // 1. VERIFICACIÓN PREVIA (Salida temprana si no hay NFC)
     var availability = await FlutterNfcKit.nfcAvailability;
     if (availability != NFCAvailability.available) {
       setState(() {
-        _status = "Por favor, activa el NFC en los ajustes de tu móvil.";
+        _status = "Para comenzar es necesario activar la comunicación NFC en los ajustes de su móvil";
         _isReading = false;
       });
-      return; // Cancelamos el escaneo antes de que falle
+      return; // Cortamos el flujo limpiamente
     }
 
     setState(() {
       _isReading = true;
-      _status = "Aproxima la tarjeta de transporte...";
-      _cardUID = "-";
-      _saldoFinal = "-.-- €";
+      _status = "Aproxime su tarjeta monedero a la parte trasera de su móvil...";
+      _cardUID = "No detectado";
+      _saldoFinal = "";
     });
 
     try {
-      // 1. Escaneo de radiofrecuencia
+      // 2. Escaneo de radiofrecuencia
       NFCTag tag = await FlutterNfcKit.poll(
         timeout: const Duration(seconds: 20),
       );
 
-      setState(() {
-        _cardUID = tag.id.toUpperCase();
-        _status = "Tarjeta detectada. Autenticando Sector 9...";
-      });
-
+      // 3. Validación de tipo de tarjeta
       if (tag.type != NFCTagType.mifare_classic) {
-        throw Exception("La tarjeta no es una MIFARE Classic estándar.");
+        throw const FormatException("La tarjeta detectada no es una MIFARE Classic estándar.");
       }
 
-      // 2. Aquí debes escribir TU CLAVE REAL DEL SECTOR 9 
-      // Si no se pasa ninguna clave al compilar, usará una vacía por defecto
+      setState(() {
+        _status = "Tarjeta detectada\nAutenticando Sector 9...";
+        _cardUID = tag.id.toUpperCase();
+      });
+
+      // 4. AUTENTICACIÓN CRIPTOGRÁFICA (Aquí se debe recibir la clave del sector 9) 
+      // Si no se proporciona ninguna clave al compilar, usará una vacía por defecto
       const String llave = String.fromEnvironment('CLAVE_SECTOR_9', defaultValue: '');
 
-      int sectorMonedero = 9;  // Sector 9
-      int bloqueMonedero = 37; // Bloque 37 físico de la tarjeta (Sector 9, Bloque 1)
-
       // Probamos la llave usando la API NATIVA de la librería
-        try {
-          // authenticateSector abstrae de forma correcta el comando de hardware
-          await FlutterNfcKit.authenticateSector(sectorMonedero, keyA: llave);
-        } catch (e) {
-          throw Exception("Llave criptográfica denegada. Acceso restringido al Sector 9.");
-        }
+      try {
+        await FlutterNfcKit.authenticateSector(9, keyA: llave); // Autenticar la clave en el sector 9 (Monedero)
+      } catch (_) {
+        // Si falla la llave nativa, capturamos el error específico aquí dentro
+        throw const FormatException("Llave criptográfica denegada. Acceso restringido al Sector 9.");
+      }
       
-      setState(() { _status = "Clave aceptada. Leyendo bloque 37..."; });
+      setState(() { _status = "Clave aceptada\nLeyendo bloque 37..."; });
 
-      // 3. Lectura nativa del Bloque 37 usando la API nativa de la librería
-      var dataBlock37 = await FlutterNfcKit.readBlock(bloqueMonedero);
+      // 5. Lectura nativa del Bloque 37 usando la API nativa de la librería
+      var dataBlock37 = await FlutterNfcKit.readBlock(37); // Bloque 37 físico de la tarjeta (Sector 9, Bloque 1)
 
-      // 4. Procesar el saldo
+      // 6. Validar el bloque y procesar el saldo
       if (dataBlock37.length >= 4) {
         double saldo = _parseSaldo(dataBlock37);
         setState(() {
           _saldoFinal = "${saldo.toStringAsFixed(2)} €";
-          _status = "Lectura completada con éxito";
+          _status = "Lectura completada con éxito\nPulse para volver a escanear";
         });
       } else {
-        throw Exception("Datos insuficientes en el sector del monedero.");
+        throw const FormatException("Datos insuficientes en el sector del monedero.");
       }
 
     } catch (e) {
+      final String rawError = e.toString().toLowerCase();
+      String userFriendlyMessage = "Error inesperado durante la lectura.";
+
+      // Comprobamos primero si es una de nuestras validaciones manuales de texto (FormatException)
+      if (e is FormatException) {
+        userFriendlyMessage = "Error: ${e.message}";
+      } 
+      // Si no, procesamos los errores físicos de la antena de radiofrecuencia
+      else if (rawError.contains("timeout")) {
+        userFriendlyMessage = "Error: Tiempo de espera agotado. No se detectó ninguna tarjeta.";
+      } else if (rawError.contains("session invalidated") || rawError.contains("transceive") || rawError.contains("lost")) {
+        userFriendlyMessage = "Error: Tarjeta retirada demasiado pronto. Mantén la tarjeta fija.";
+      } else if (rawError.contains("system bus") || rawError.contains("collision")) {
+        userFriendlyMessage = "Error: Múltiples tarjetas detectadas. Aproxima solo la tarjeta de transporte.";
+      } else {
+        userFriendlyMessage = "Error: ${e.toString().replaceAll("Exception:", "").trim()}";
+      }
+
       setState(() {
-        _status = "Error: ${e.toString().replaceAll("Exception:", "")}";
+        _status = userFriendlyMessage;
+        _isReading = false;
       });
     } finally {
-      await FlutterNfcKit.finish(); // Cerramos la sesión NFC de forma limpia
-      setState(() { _isReading = false; });
+      // Cerramos la sesión NFC de forma limpia
+      await FlutterNfcKit.finish(); 
+      setState(() {
+        _isReading = false;
+      });
     }
   }
 
@@ -159,11 +186,12 @@ class _TransportCardReaderState extends State<TransportCardReader> {
                 });
               },
               child: Card(
-                elevation: isDarkMode ? 0 : 4,
+                elevation: 5,
                 clipBehavior: Clip.antiAlias, 
+                shadowColor: isDarkMode ? Colors.white24 : Colors.black38, 
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: isDarkMode ? const BorderSide(color: Colors.white12) : BorderSide.none,
+                  side: BorderSide.none,
                 ),
                 child: Container(
                   color: colorPaleAqua, // Fondo general de la tarjeta
@@ -174,14 +202,15 @@ class _TransportCardReaderState extends State<TransportCardReader> {
                         width: double.infinity,
                         color: colorJungleGreen,
                         padding: const EdgeInsets.symmetric(vertical: 12.0),
-                        child: const Text(
-                          "SALDO ACUMULADO",
+                        child: Text(
+                          _saldoFinal.isNotEmpty ? "SALDO DISPONIBLE" : "Consorcio de Transportes",
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14,
                             color: Colors.white, // Letras en blanco
                             fontWeight: FontWeight.bold,
                             letterSpacing: 1.2,
+                            fontStyle: _saldoFinal.isNotEmpty ? FontStyle.normal : FontStyle.italic,
                           ),
                         ),
                       ),
@@ -191,7 +220,7 @@ class _TransportCardReaderState extends State<TransportCardReader> {
                         child: CustomPaint(
                           painter: TextPatternPainter(
                             text: _cardPattern[_patternIndex], // El texto que se repetirá
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: Colors.white24 // en un color blanquecino transparente
@@ -204,7 +233,7 @@ class _TransportCardReaderState extends State<TransportCardReader> {
                                 const SizedBox(height: 10),
                                 Text(
                                   _saldoFinal,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 48,
                                     fontWeight: FontWeight.bold,
                                     color: colorJungleGreen
@@ -213,7 +242,7 @@ class _TransportCardReaderState extends State<TransportCardReader> {
                                 const SizedBox(height: 15),
                                 Text(
                                   _showUID ? "UID Tarjeta: $_cardUID" : "",
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: 'monospace',
                                     fontSize: 14,
                                     color: Colors.black54,
@@ -230,15 +259,20 @@ class _TransportCardReaderState extends State<TransportCardReader> {
               ),
             ),
             const SizedBox(height: 40),
-            Text(
-              _status,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 16,
-                color: _isReading 
-                    ? Colors.orange.shade800 
-                    : (isDarkMode ? Colors.white70 : colorJungleGreen),
-                fontWeight: FontWeight.w500,
+            SizedBox(
+              height: 48,
+              child: Text(
+                _status,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: TextStyle(
+                  fontSize: 16,
+                  height: 1.3,
+                  color: _status.startsWith("Error")// (_isReading || _status.startsWith("Error")) 
+                      ? Colors.orange.shade800 
+                      : (isDarkMode ? Colors.white70 : colorJungleGreen),
+                  fontWeight: FontWeight.w500,
+                ),
               ),
             ),
             const SizedBox(height: 40),
