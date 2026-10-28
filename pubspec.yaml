@@ -1,4 +1,4 @@
-name: cmtbc_nfc
+name: saldo_andalucia
 description: "Consulta de saldo de la tarjeta de transporte de Andalucía"
 publish_to: 'none'
 version: 0.1.0+1
@@ -24,8 +24,7 @@ flutter:
   uses-material-design: true
 
 flutter_launcher_icons:
-  android: "launcher_icon"
-  #ios: true
+  android: true
   image_path: "assets/images/app_logo.png"
 
 flutter_native_splash:
@@ -37,4 +36,3 @@ flutter_native_splash:
     color: "#007136"
     branding: "assets/images/branding_nekuneko.png"
     image: "assets/images/app_logo_android12.png"
-
