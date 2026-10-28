@@ -141,9 +141,10 @@ class _TransportCardReaderState extends State<TransportCardReader> {
 
   @override
   Widget build(BuildContext context) {
-
+    final isDarkMode = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+    
     return Scaffold(
-      backgroundColor: Colors.white, // Fondo de la pantalla principal en blanco
+      backgroundColor: isDarkMode ? ThemeData.dark().scaffoldBackgroundColor : Colors.white,
       body: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(
@@ -158,10 +159,11 @@ class _TransportCardReaderState extends State<TransportCardReader> {
                 });
               },
               child: Card(
-                elevation: 4,
+                elevation: isDarkMode ? 0 : 4,
                 clipBehavior: Clip.antiAlias, 
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
+                  side: isDarkMode ? const BorderSide(color: Colors.white12) : BorderSide.none,
                 ),
                 child: Container(
                   color: colorPaleAqua, // Fondo general de la tarjeta
@@ -189,7 +191,7 @@ class _TransportCardReaderState extends State<TransportCardReader> {
                         child: CustomPaint(
                           painter: TextPatternPainter(
                             text: _cardPattern[_patternIndex], // El texto que se repetirá
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: Colors.white24 // en un color blanquecino transparente
@@ -233,7 +235,9 @@ class _TransportCardReaderState extends State<TransportCardReader> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 16,
-                color: _isReading ? Colors.orange.shade800 : colorJungleGreen,
+                color: _isReading 
+                    ? Colors.orange.shade800 
+                    : (isDarkMode ? Colors.white70 : colorJungleGreen),
                 fontWeight: FontWeight.w500,
               ),
             ),
