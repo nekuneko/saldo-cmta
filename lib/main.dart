@@ -4,16 +4,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_nfc_kit/flutter_nfc_kit.dart';
 
 // Definición de la paleta de colores para fácil acceso
-final colorJungleGreen = const Color(0xFF007136);
-final colorPaleAqua    = const Color(0xFFB3E1C5);
+const colorJungleGreen =  Color(0xFF007136);
+const colorPaleAqua    =  Color(0xFFB3E1C5);
 
 // Definición del patrón del fondo de la tarjeta
-final List<String> _cardPattern = const [
+const List<String> _cardPattern = [
   "NeKu NeKo",
   "Junta de Andalucía. Diputación provincial de Cádiz. Ayuntamiento de Cádiz. Ayuntamiento de Chiclana. Ayuntamiento de El Puerto de Santa María. Ayuntamiento de Jerez. Ayuntamiento de Puerto Real. Ayuntamiento de Rota. Ayuntamiento de San Fernando."
 ];
-
-// Randomizar el patrón de la tarjeta
+// Randomizar el patrón de la tarjeta cuando se abre la app
 final int _patternIndex = Random().nextInt(_cardPattern.length); 
 
 
@@ -160,76 +159,70 @@ class _TransportCardReaderState extends State<TransportCardReader> {
               },
               child: Card(
                 elevation: 4,
+                clipBehavior: Clip.antiAlias, 
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    color: colorPaleAqua, // Fondo general de la tarjeta
-                    child: Column(
-                      children: [
-                        // Franja superior de la tarjeta (Estilo tarjeta de transporte)
-                        Container(
-                          width: double.infinity,
-                          color: colorJungleGreen,
-                          padding: const EdgeInsets.symmetric(vertical: 12.0),
-                          child: Text(
-                            "SALDO ACUMULADO",
-                            textAlign: TextAlign.center,
+                child: Container(
+                  color: colorPaleAqua, // Fondo general de la tarjeta
+                  child: Column(
+                    children: [
+                      // Franja superior de la tarjeta (Estilo tarjeta de transporte)
+                      Container(
+                        width: double.infinity,
+                        color: colorJungleGreen,
+                        padding: const EdgeInsets.symmetric(vertical: 12.0),
+                        child: const Text(
+                          "SALDO ACUMULADO",
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 14,
+                            color: Colors.white, // Letras en blanco
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                      ),
+                      // Cuerpo de la tarjeta con el saldo y el UID
+                      SizedBox(
+                        width: double.infinity,
+                        child: CustomPaint(
+                          painter: TextPatternPainter(
+                            text: _cardPattern[_patternIndex], // El texto que se repetirá
                             style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.white, // Letras en blanco
+                              fontSize: 10,
                               fontWeight: FontWeight.bold,
-                              letterSpacing: 1.2,
+                              color: Colors.white24 // en un color blanquecino transparente
+                            ),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(20.0),
+                            child: Column(
+                              children: [
+                                const SizedBox(height: 10),
+                                Text(
+                                  _saldoFinal,
+                                  style: const TextStyle(
+                                    fontSize: 48,
+                                    fontWeight: FontWeight.bold,
+                                    color: colorJungleGreen
+                                  ),
+                                ),
+                                const SizedBox(height: 15),
+                                Text(
+                                  _showUID ? "UID Tarjeta: $_cardUID" : "",
+                                  style: const TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontSize: 14,
+                                    color: Colors.black54,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        // Cuerpo de la tarjeta con el saldo y el UID
-                        ClipRRect(
-                          borderRadius: const BorderRadius.only(
-                              bottomLeft: Radius.circular(12),
-                              bottomRight: Radius.circular(12),
-                          ),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: CustomPaint(
-                              painter: TextPatternPainter(
-                                text: _cardPattern[_patternIndex], // El texto que se repetirá
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white24 // en un color blanquecino transparente
-                                ),
-                              ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(20.0),
-                                child: Column(
-                                  children: [
-                                    const SizedBox(height: 10),
-                                    Text(
-                                      _saldoFinal,
-                                      style:  TextStyle(
-                                        fontSize: 48,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 15),
-                                    Text(
-                                      _showUID ? "UID Tarjeta: $_cardUID" : "",
-                                      style:  TextStyle(
-                                        fontFamily: 'monospace',
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -248,9 +241,9 @@ class _TransportCardReaderState extends State<TransportCardReader> {
             // Botón de escaneo personalizado
             ElevatedButton.icon(
               onPressed: _isReading ? null : _startNfcSession,
-              icon: Icon(Icons.contactless_outlined, color: Colors.white),
-              label: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 16.0),
+              icon: const Icon(Icons.contactless_outlined, color: Colors.white),
+              label: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 16.0),
                 child: Text(
                   "ESCANEAR TARJETA",
                   style: TextStyle(
@@ -293,7 +286,7 @@ class TextPatternPainter extends CustomPainter {
 
     // 2. Multiplicamos dinámicamente la cadena.
     // Si el texto es corto, se repetirá muchas veces. Si es largo, se repetirá solo las necesarias.
-    final int vecesARepetir = (caracteresTotalesNecesarios / text.length).ceil() + 1;
+    final int vecesARepetir = max(1, (caracteresTotalesNecesarios / text.length).ceil());
     final String textoMasivo = List.generate(vecesARepetir, (index) => text).join(" ");
 
     // 3. Configuramos el pintor fijando el ancho de la tarjeta para permitir el desborde real.
@@ -306,15 +299,18 @@ class TextPatternPainter extends CustomPainter {
       textAlign: TextAlign.justify, // Mantiene el elegante justificado de lado a lado
     );
 
-    // 🚀 LA CLAVE: Forzamos a Flutter a renderizar con salto de línea al llegar al borde horizontal de la tarjeta.
+    // Forzamos a Flutter a renderizar con salto de línea al llegar al borde horizontal de la tarjeta.
     textPainter.layout(maxWidth: size.width);
 
     // 4. Pintamos el bloque entero. Ahora sí fluirá continuo y cubrirá toda la tarjeta.
     textPainter.paint(canvas, const Offset(0, 0));
   }
 
+  // OPTIMIZACIÓN: Se permite que repinte solo si cambia el texto o el estilo, optimizando el uso de caché de Flutter
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant TextPatternPainter oldDelegate) {
+    return oldDelegate.text != text || oldDelegate.style != style;
+  }
 }
 
 
