@@ -258,24 +258,28 @@ class _TransportCardReaderState extends State<TransportCardReader> {
                 ),
               ),
             ),
-            const SizedBox(height: 40),
-            SizedBox(
-              height: 48,
-              child: Text(
-                _status,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                style: TextStyle(
-                  fontSize: 16,
-                  height: 1.3,
-                  color: _status.startsWith("Error")// (_isReading || _status.startsWith("Error")) 
-                      ? Colors.orange.shade800 
-                      : (isDarkMode ? Colors.white70 : colorJungleGreen),
-                  fontWeight: FontWeight.w500,
+            const SizedBox(height: 20), // Reducimos un poco el margen para dar aire al texto
+            ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: 48, // Mantiene el espacio visual mínimo original
+              ),
+              child: Center( // Centra el texto verticalmente si mide menos de 48
+                child: Text(
+                  _status,
+                  textAlign: TextAlign.center,
+                  // Eliminamos maxLines para que pueda ocupar 3 o más líneas si la letra es gigante
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.3,
+                    color: _status.startsWith("Error")
+                        ? Colors.orange.shade800 
+                        : (isDarkMode ? Colors.white70 : colorJungleGreen),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 20),
             // Botón de escaneo personalizado
             ElevatedButton.icon(
               onPressed: _isReading ? null : _startNfcSession,
