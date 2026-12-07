@@ -2,7 +2,7 @@ import 'package:flutter_nfc_kit/flutter_nfc_kit.dart';
 import 'package:flutter/services.dart';
 
 class NfcService {
-  static const _nfcSettingsChannel = MethodChannel('com.nekuneko.saldo_andalucia/settings');
+  static const _nfcSettingsChannel = MethodChannel('com.nekuneko.saldo_cmta/settings');
 
   Future<void> openNfcSettings() async {
     await _nfcSettingsChannel.invokeMethod('openNfcSettings');

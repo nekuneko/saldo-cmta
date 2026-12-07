@@ -1,7 +1,7 @@
 <p align="center">
     <img src="./assets/images/app_logo.png" alt="App Logo" width="200"/>
     <br>
-    <b style="font-size: 2em;">Saldo Andalucía</b>
+    <b style="font-size: 2em;">Saldo CMTA</b>
 </p>
 
 ## Descripción
