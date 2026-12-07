@@ -1,5 +1,4 @@
 import 'dart:math';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_nfc_kit/flutter_nfc_kit.dart';
 import 'package:flutter/services.dart'; 
@@ -16,6 +15,17 @@ const List<String> _cardPattern = [
 // Randomizar el patrón de la tarjeta cuando se abre la app
 final int _patternIndex = Random().nextInt(_cardPattern.length); 
 
+enum AppState {
+  nfcDisabled("Pulse aquí para activar la comunicación NFC en los ajustes de su móvil"),
+  ready("Pulse para iniciar escaneo"),
+  scanning("Aproxime su tarjeta monedero a la parte trasera de su móvil..."),
+  authenticating("Tarjeta detectada\nAutenticando Sector 9..."),
+  reading("Clave aceptada\nLeyendo bloque 37..."),
+  success("Lectura completada con éxito\nPulse para volver a escanear");
+
+  final String message;
+  const AppState(this.message);
+}
 
 void main() async {
   // Habilita solo la orientación vertical
@@ -49,42 +59,62 @@ class TransportCardReader extends StatefulWidget {
   State<TransportCardReader> createState() => _TransportCardReaderState();
 }
 
-class _TransportCardReaderState extends State<TransportCardReader> {
-  String _status = "Pulse para iniciar escaneo";
+class _TransportCardReaderState extends State<TransportCardReader> with WidgetsBindingObserver {
+  AppState _currentState = AppState.nfcDisabled;
+  String? _errorMessage;
   String _cardUID = "No detectado";
   String _saldoFinal = "";
-  bool _isReading = false;
   bool _showUID = false;
 
-  // 1 unidad = 0.005 euros
-  double _parseSaldo(List<int> blockData) {
-    int b0 = blockData[0] & 0xFF;
-    int b1 = blockData[1] & 0xFF;
-    int b2 = blockData[2] & 0xFF;
-    int b3 = blockData[3] & 0xFF;
+  bool get _isNfcDisabled => _currentState == AppState.nfcDisabled;
+  bool get _isReading => _currentState == AppState.scanning ||
+                         _currentState == AppState.authenticating ||
+                         _currentState == AppState.reading;
+  String get _status => _errorMessage ?? _currentState.message;
+  static const _nfcSettingsChannel = MethodChannel('com.nekuneko.saldo_andalucia/settings');
 
-    // Reconstrucción del entero de 32 bits en Little Endian (Unidades extraídas)
-    int unidades = (b3 << 24) | (b2 << 16) | (b1 << 8) | b0;
-    
-    // Retornamos el saldo calculado
-    return unidades * 0.005;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _checkNfcAvailability();
   }
 
-  Future<void> _startNfcSession() async {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
 
-    // 1. VERIFICACIÓN PREVIA (Salida temprana si no hay NFC)
-    var availability = await FlutterNfcKit.nfcAvailability;
-    if (availability != NFCAvailability.available) {
-      setState(() {
-        _status = "Active la comunicación NFC en los ajustes de su móvil";
-        _isReading = false;
-      });
-      return; // Cortamos el flujo limpiamente
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkNfcAvailability();
     }
+  }
+
+  Future<void> _checkNfcAvailability() async {
+    final availability = await FlutterNfcKit.nfcAvailability;
+    final bool isDisabled = availability != NFCAvailability.available;
 
     setState(() {
-      _isReading = true;
-      _status = "Aproxime su tarjeta monedero a la parte trasera de su móvil...";
+      if (isDisabled) {
+        _errorMessage = null;
+        _currentState = AppState.nfcDisabled;
+      } else if (_currentState == AppState.nfcDisabled) {
+        _currentState = AppState.ready;
+      }
+    });
+  }
+
+   Future<void> _startNfcSession() async {
+    // 1. VERIFICACIÓN PREVIA (Salida temprana si no hay NFC)
+    await _checkNfcAvailability();
+    if (_isNfcDisabled) return;
+
+    setState(() {
+      _errorMessage = null;
+      _currentState = AppState.scanning;
       _cardUID = "No detectado";
       _saldoFinal = "";
     });
@@ -101,7 +131,7 @@ class _TransportCardReaderState extends State<TransportCardReader> {
       }
 
       setState(() {
-        _status = "Tarjeta detectada\nAutenticando Sector 9...";
+        _currentState = AppState.authenticating;
         _cardUID = tag.id.toUpperCase();
       });
 
@@ -117,7 +147,9 @@ class _TransportCardReaderState extends State<TransportCardReader> {
         throw const FormatException("Llave criptográfica denegada. Acceso restringido al Sector 9.");
       }
       
-      setState(() { _status = "Clave aceptada\nLeyendo bloque 37..."; });
+      setState(() {
+        _currentState = AppState.reading;
+      });
 
       // 5. Lectura nativa del Bloque 37 usando la API nativa de la librería
       var dataBlock37 = await FlutterNfcKit.readBlock(37); // Bloque 37 físico de la tarjeta (Sector 9, Bloque 1)
@@ -127,7 +159,7 @@ class _TransportCardReaderState extends State<TransportCardReader> {
         double saldo = _parseSaldo(dataBlock37);
         setState(() {
           _saldoFinal = "${saldo.toStringAsFixed(2)} €";
-          _status = "Lectura completada con éxito\nPulse para volver a escanear";
+          _currentState = AppState.success;
         });
       } else {
         throw const FormatException("Datos insuficientes en el sector del monedero.");
@@ -153,23 +185,48 @@ class _TransportCardReaderState extends State<TransportCardReader> {
       }
 
       setState(() {
-        _status = userFriendlyMessage;
-        _isReading = false;
+        _errorMessage = userFriendlyMessage;
+        _currentState = AppState.ready;
       });
+
     } finally {
-      // Cerramos la sesión NFC de forma limpia
-      await FlutterNfcKit.finish(); 
-      setState(() {
-        _isReading = false;
-      });
+      await FlutterNfcKit.finish();
     }
   }
 
+  double _parseSaldo(List<int> blockData) {
+    int b0 = blockData[0] & 0xFF;
+    int b1 = blockData[1] & 0xFF;
+    int b2 = blockData[2] & 0xFF;
+    int b3 = blockData[3] & 0xFF;
+
+    // Reconstrucción del entero de 32 bits en Little Endian (Unidades extraídas)
+    int unidades = (b3 << 24) | (b2 << 16) | (b1 << 8) | b0;
+    
+    // Retornamos el saldo calculado
+    // 1 unidad = 0.005 euros
+    return unidades * 0.005;
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDarkMode = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     
+    final Widget statusText = Text(
+      _status,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontSize: 16,
+        height: 1.3,
+        color: (_isNfcDisabled || _errorMessage != null)
+            ? Colors.orange.shade800
+            : (isDarkMode ? Colors.white70 : colorJungleGreen),
+        fontWeight: FontWeight.w500,
+        decoration: _isNfcDisabled ? TextDecoration.underline : TextDecoration.none,
+        decorationColor: Colors.orange.shade800,
+      ),
+    );
+
     return Scaffold(
       backgroundColor: isDarkMode ? ThemeData.dark().scaffoldBackgroundColor : Colors.white,
       body: Padding(
@@ -258,31 +315,10 @@ class _TransportCardReaderState extends State<TransportCardReader> {
                 ),
               ),
             ),
-            const SizedBox(height: 20), // Reducimos un poco el margen para dar aire al texto
-            ConstrainedBox(
-              constraints: const BoxConstraints(
-                minHeight: 48, // Mantiene el espacio visual mínimo original
-              ),
-              child: Center( // Centra el texto verticalmente si mide menos de 48
-                child: Text(
-                  _status,
-                  textAlign: TextAlign.center,
-                  // Eliminamos maxLines para que pueda ocupar 3 o más líneas si la letra es gigante
-                  style: TextStyle(
-                    fontSize: 16,
-                    height: 1.3,
-                    color: _status.startsWith("Error")
-                        ? Colors.orange.shade800 
-                        : (isDarkMode ? Colors.white70 : colorJungleGreen),
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            ),
             const SizedBox(height: 20),
             // Botón de escaneo personalizado
             ElevatedButton.icon(
-              onPressed: _isReading ? null : _startNfcSession,
+              onPressed: (_isNfcDisabled || _isReading) ? null : _startNfcSession,
               icon: const Icon(Icons.contactless_outlined, color: Colors.white),
               label: const Padding(
                 padding: EdgeInsets.symmetric(vertical: 16.0),
@@ -297,11 +333,47 @@ class _TransportCardReaderState extends State<TransportCardReader> {
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: colorJungleGreen, // Fondo del botón verde oscuro
-                disabledBackgroundColor: colorJungleGreen.withValues(alpha: 0.6), // Opacidad si está deshabilitado
+                disabledBackgroundColor: _isNfcDisabled
+                    ? Colors.grey // Gris si no hay NFC
+                    : colorJungleGreen.withValues(alpha: 0.6), // Opacidad si está leyendo
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
                 elevation: 2,
+              ),
+            ),
+            const SizedBox(height: 20), // Reducimos un poco el margen para dar aire al texto
+                ConstrainedBox(
+              constraints: const BoxConstraints(
+                minHeight: 48, // Mantiene el espacio visual mínimo original
+              ),
+              child: Center( // Centra el texto verticalmente si mide menos de 48
+                child: _isNfcDisabled
+                    ? InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () async {
+                          await _nfcSettingsChannel.invokeMethod('openNfcSettings');
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              statusText,
+                              const SizedBox(height: 8),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.nfc, color: Colors.orange.shade800),
+                                  const SizedBox(width: 12),
+                                  Icon(Icons.settings, color: Colors.orange.shade800),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : statusText,
               ),
             ),
           ],
@@ -310,6 +382,7 @@ class _TransportCardReaderState extends State<TransportCardReader> {
     );
   }
 }
+
 
 // Painter para dibujar el patron del fondo de la tarjeta
 class TextPatternPainter extends CustomPainter {
