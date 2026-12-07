@@ -1,96 +1,131 @@
-<p align="center">
-    <img src="./assets/images/app_logo.png" alt="App Logo" width="200"/>
-    <br>
-    <b style="font-size: 2em;">Saldo Andalucía</b>
-</p>
+<div align="center">
+  <img src="./doc/app_logo_icon.png" alt="Logo Saldo CMTA" width="150"/>
+  <h1>Saldo CMTA</h1>
+  <p><strong>Lector NFC nativo para tarjetas del Consorcio Metropolitano de Transportes de Andalucía</strong></p>
 
-## Descripción
+  <p>
+    <img src="https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter" />
+    <img src="https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android" />
+    <img src="https://img.shields.io/badge/NFC-MIFARE%20Classic-007136?style=for-the-badge" alt="NFC MIFARE Classic" />
+    <img src="https://img.shields.io/badge/License-CC%20BY--NC--ND%204.0-lightgrey?style=for-the-badge" alt="Licencia" />
+  </p>
 
-Aplicación móvil desarrollada en Flutter para la lectura directa del saldo disponible en tarjetas de transporte del Consorcio Metropolitano de Transportes de Andalucía (CMTA) mediante NFC.
+  <p>
+    <a href="#caracteristicas">Características</a> •
+    <a href="#demostracion">Demostración</a> •
+    <a href="#capturas-de-pantalla">Capturas</a> •
+    <a href="#requisitos-y-compatibilidad">Compatibilidad</a> •
+    <a href="#compilacion-e-instalacion">Compilación</a> •
+    <a href="#licencia">Licencia</a>
+  </p>
+</div>
 
-La lectura se realiza localmente en el dispositivo comunicándose con tarjetas inteligentes basadas en el estándar **MIFARE Classic** (autenticación del Sector 9 y decodificación en *Little Endian* de los datos del Bloque 37).
+---
+<a id="descripcion"></a>
+## 📋 Descripción
 
-## Motivación
+**Saldo CMTA** es una aplicación móvil desarrollada en Flutter que permite consultar de forma inmediata y sin conexión a internet el saldo disponible en las tarjetas de transporte del Consorcio Metropolitano de Transportes de Andalucía (CMTA).
 
-La aplicación oficial de la red de consorcios provinciales carece de lectura directa del monedero por NFC. Aunque la aplicación del *Consorcio de Málaga* permite consultar tarjetas de otras provincias por interoperabilidad, esta opción es poco conocida fuera de su ámbito.
+La lectura se realiza localmente en el dispositivo comunicándose por radiofrecuencia con tarjetas inteligentes basadas en el estándar **MIFARE Classic** (autenticación del **Sector 9** y decodificación en *Little Endian* del **Bloque 37**).
 
-Como consecuencia, las alternativas disponibles en Google Play suelen depender de publicidad o rastreadores. Este desarrollo ofrece una herramienta abierta, ligera y sin anuncios para realizar esa consulta física de forma inmediata, dejando además la base lista para enlazar en el futuro con las pasarelas oficiales de recarga.
+### 💡 Motivación
 
+La aplicación oficial de la red de consorcios provinciales carece de lectura directa del monedero por NFC. Aunque la aplicación del *Consorcio de Málaga* permite consultar tarjetas de otras provincias por interoperabilidad, esta función es poco conocida fuera de su ámbito.
 
-## Capturas de Pantalla
+Por otro lado, las alternativas de terceros en Google Play suelen depender de publicidad o rastreadores. Este proyecto ofrece una herramienta abierta, ligera y sin anuncios para consultar la tarjeta física al instante, sentando además la base para enlazar en el futuro con las pasarelas oficiales de recarga.
 
-A continuación se muestra el diseño de la interfaz de la aplicación, compatible con el modo oscuro, utiliza una estética limpia con colores inspirados en la red intermodal y un fondo dinámico que recrea el patrón de filigranas de las tarjetas físicas:
-<p align="center">
-  <img src="doc/splash.png" width="250" alt="Pantalla de carga" style="display: inline-block; vertical-align: top; margin: 5px;"/>
-  <img src="doc/light.png"  width="250" alt="Modo claro"        style="display: inline-block; vertical-align: top; margin: 5px;"/>
-  <img src="doc/dark.png"   width="250" alt="Modo oscuro"       style="display: inline-block; vertical-align: top; margin: 5px;"/>
-</p>
+---
+<a id="caracteristicas"></a>
+## ✨ Características
 
-## Nota sobre funcionamiento en Android
+* **Lectura instantánea por NFC:** Consulta directa del monedero físico sin conexión a internet ni servidores intermedios.
+* **Privacidad total:** Cero anuncios, cero rastreadores y lectura 100 % local.
+* **Diseño adaptativo:** Soporte nativo para **modo claro y modo oscuro**, con filigranas dinámicas inspiradas en las tarjetas físicas del consorcio y accesibilidad para tamaños de fuente grandes.
+* **Gestión inteligente de hardware:** Detección automática del estado del NFC con acceso directo a los ajustes del sistema y lectura opcional del UID de la tarjeta.
 
-Este repositorio no incluye ni distribuye claves criptográficas. Para realizar la lectura del monedero es necesario autenticar el **Sector 9** de la tarjeta MIFARE Classic, por lo que se debe suministrar la clave de acceso correspondiente en tiempo de compilación mediante variables de entorno de Dart (`--dart-define`).
+---
+<a id="demostracion"></a>
+## 📱 Demostración
 
-## Limitaciones de funcionamiento en iOS
+<div align="center">
+  <img src="doc/demo.webp" width="230" alt="Demostración de lectura NFC en Saldo CMTA" />
+  <br>
+  <sub>Flujo completo: activación de NFC, escaneo de tarjeta y lectura instantánea del saldo</sub>
+</div>
 
-Aunque Flutter es multiplataforma, esta aplicación **no es compatible con iOS**. 
+--- 
+<a id="capturas-de-pantalla"></a>
+## 📱 Capturas de Pantalla
 
-Los controladores NFC de los dispositivos iPhone carecen de soporte por hardware para el algoritmo propietario `Crypto1`, imprescindible para autenticar y leer tarjetas **MIFARE Classic** (un estándar cuya seguridad se considera obsoleta y que Apple restringe a nivel de sistema).
+| Inicio | NFC desactivado | Modo claro | Modo oscuro |
+| :---: | :---: | :---: | :---: |
+| <img src="doc/splash.png" width="175" alt="Pantalla de carga"/> | <img src="doc/nfc.png" width="175" alt="Advertencia NFC"/> | <img src="doc/light.png" width="175" alt="Modo claro"/> | <img src="doc/dark.png" width="175" alt="Modo oscuro"/> |
+| <sub>Pantalla de carga de la aplicación</sub> | <sub>Aviso con tamaño de letra al máximo y acceso a ajustes</sub> | <sub>En espera de acercar la tarjeta al lector NFC</sub> | <sub>Lectura completada del saldo disponible</sub> |
 
+---
 
-## Instrucciones de Compilación y Despliegue
+<a id="requisitos-y-compatibilidad"></a>
+## ⚠️ Requisitos y Compatibilidad
 
-### Configuración de Permisos (Android)
+> [!IMPORTANT]
+> **Claves criptográficas no incluidas:** Este repositorio no almacena ni distribuye claves de acceso. Para leer el monedero es imprescindible suministrar la clave del **Sector 9** en tiempo de compilación mediante `--dart-define`.
 
-Para asegurar el correcto acceso al hardware de radiofrecuencia, verifica que tu archivo `android/app/src/main/AndroidManifest.xml` incluya las siguientes directivas. Deben posicionarse dentro de la etiqueta `<manifest>` y estrictamente antes de la apertura de la etiqueta `<application>`:
+> [!WARNING]
+> **Incompatibilidad con iOS:** Aunque Flutter es multiplataforma, esta aplicación **solo funciona en Android**. Los controladores NFC de Apple carecen de soporte por hardware para el cifrado propietario `Crypto1`, necesario para autenticar tarjetas **MIFARE Classic**.
+
+---
+
+<a id="compilacion-e-instalacion"></a>
+## 🛠️ Compilación e Instalación
+
+### 1. Permisos en Android
+Verifica que `android/app/src/main/AndroidManifest.xml` incluya estas directivas dentro de `<manifest>` (antes de `<application>`):
 
 ```xml
 <uses-permission android:name="android.permission.NFC" />
 <uses-feature android:name="android.hardware.nfc" android:required="true" />
 ```
 
-### 🎨 1. Generación de Recursos Visuales (Iconos y Splash Screen)
-Si modificas los logotipos en `assets/images/` o la configuración en `pubspec.yaml`, ejecuta los siguientes comandos para regenerar los recursos nativos:
+### 2. Generación de recursos visuales *(Opcional)*
+Si modificas los logotipos en `assets/images/` o la configuración en `pubspec.yaml`:
 
 ```bash
-# Regenerar iconos de la aplicación
-dart run flutter_launcher_icons
-
-# Generar o actualizar la pantalla de carga (Splash Screen)
-dart run flutter_native_splash:create
-
-# Aplicar el nombre visual de la aplicación
-dart run rename_app:main all="Saldo CMTA"
+dart run flutter_launcher_icons          # Regenerar iconos de la app
+dart run flutter_native_splash:create   # Actualizar pantalla de carga
+dart run rename_app:main all="Saldo CMTA" # Aplicar nombre de la aplicación
 ```
 
-### ⚙️ 2. Ejecución en modo depuración (Local)
-Para ejecutar la aplicación en un dispositivo físico en modo depuración, inyecta la clave de acceso en formato hexadecimal (12 caracteres / 6 bytes):
+### 3. Ejecución y compilación
+Inyecta la clave de lectura del Sector 9 en formato hexadecimal (12 caracteres / 6 bytes):
 
-```bash
-flutter run --dart-define=CLAVE_SECTOR_9=A1B2C3D4E5F6
-```
+* **Modo depuración (dispositivo físico):**
+  ```bash
+  flutter run --dart-define=CLAVE_SECTOR_9=A1B2C3D4E5F6
+  ```
 
-### 📦 3. Compilación del APK final (Release)
-Para generar el binario de producción para Android:
+* **Generar APK de producción (Release):**
+  ```bash
+  flutter build apk --release --dart-define=CLAVE_SECTOR_9=A1B2C3D4E5F6
+  ```
 
-```bash
-flutter build apk --release --dart-define=CLAVE_SECTOR_9=A1B2C3D4E5F6
-```
+---
+<a id="creditos"></a>
+## 🤝 Créditos y Exención de Responsabilidad
 
-## Créditos y Aviso Legal
+* **Desarrollo:** Creado en Flutter a partir de documentación pública sobre el estándar MIFARE Classic, con asistencia de **Gemini** para la estructuración y revisión del código.
+* **Recursos gráficos:** Iconos y pantalla de carga generados con herramientas de IA y editados en **GIMP**.
 
-* **Desarrollo y asistencia:** Desarrollado en Flutter a partir de documentación pública sobre el estándar MIFARE Classic, con asistencia de **Gemini** para la estructuración y revisión del código.
-* **Recursos gráficos:** Iconos y pantalla de carga generados mediante herramientas de generación de imágenes y editados en **GIMP**.
+> [!NOTE]
+> Este software se proporciona **"tal cual"**, con fines exclusivamente educativos y de interoperabilidad técnica. El autor no está afiliado, asociado ni respaldado por ningún Consorcio de Transportes ni entidad pública.
 
-### Exención de responsabilidad
+---
+<a id="licencia"></a>
+## 📄 Licencia
 
-Este software se proporciona **"tal cual"**, con fines exclusivamente educativos y de interoperabilidad técnica. El autor no está afiliado, asociado ni respaldado por ningún Consorcio de Transportes ni entidad pública. El uso de este código es responsabilidad exclusiva del usuario final.
-## Licencia y Propiedad Intelectual
+Distribuido bajo la licencia **Creative Commons Atribución-NoComercial-SinDerivadas 4.0 Internacional (CC BY-NC-ND 4.0)**.
 
-Este proyecto se distribuye bajo la licencia **Creative Commons Atribución-NoComercial-SinDerivadas 4.0 Internacional (CC BY-NC-ND 4.0)**.
+Se permite consultar, descargar y compilar el código fuente únicamente para uso personal, estudio o auditoría técnica, manteniendo la atribución al autor original. **No está permitido**:
 
-Se permite consultar, descargar y compilar el código fuente únicamente para uso personal, estudio o auditoría técnica, siempre que se mantenga la atribución al autor original.
-
-De acuerdo con los términos de esta licencia, **no está permitido**:
 * Utilizar el código, total o parcialmente, con fines comerciales o lucrativos.
-* Distribuir versiones modificadas o derivadas del software (incluyendo la incorporación de publicidad, rastreadores o sistemas de pago).
-* Reutilizar el código, los recursos gráficos o la interfaz de usuario para publicar aplicaciones en tiendas oficiales (*Google Play*, *App Store*, etc.) sin autorización expresa y por escrito del autor.
+* Distribuir versiones modificadas o derivadas (incluyendo publicidad, rastreadores o sistemas de pago).
+* Publicar aplicaciones derivadas en tiendas oficiales (*Google Play*, *App Store*, etc.) sin autorización expresa y por escrito del autor.

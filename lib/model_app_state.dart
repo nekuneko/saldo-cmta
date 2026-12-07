@@ -1,5 +1,5 @@
 import 'dart:math';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Definición de la paleta de colores para fácil acceso
 const colorJungleGreen =  Color(0xFF007136);
